@@ -22,8 +22,10 @@
 			Grpc.Core.Metadata.Entry.Value throws for binary (-bin) entries by design and gRPC always
 			sends grpc-status-details-bin in trailers, so serializing any RpcException used to fail and
 			the resulting JsonSerializationException replaced the real error in the log.
+			10.0.3 - pins Serilog.Sinks.PeriodicBatching 4.1.1 (memory leak fix, see the reference below).
+			Not 10.0.2: that number belongs to the unpublished Elastic.Ingest build on newElaticsearchVersion.
 		-->
-		<Version>10.0.1</Version>
+		<Version>10.0.3</Version>
 		<!--
 			GitHub Packages uses RepositoryUrl to link the published package to its repository, and
 			the other eLandoAD libraries (Euroins.Contracts, Euroins.ServiceDefaults) all declare it.
@@ -60,6 +62,13 @@
 		<PackageReference Include="Serilog.Settings.Configuration" Version="10.0.1" />
 		<PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
 		<PackageReference Include="Serilog.Sinks.Elasticsearch" Version="10.0.0" />
+		<!--
+			Serilog.Sinks.Elasticsearch 10.0.0 depends on PeriodicBatching 4.0.0, whose TryWaitToReadAsync leaves a
+			channel waiter behind on every idle batch tick (~0.5/s per sink) until an event arrives. Sparse-logging or
+			orphan sinks grow forever: hbo-identity (10-2026) and hbo-api (11-2026) OOMKilled at 512Mi. Fixed in 4.1.1.
+			Remove this pin only when the Elasticsearch sink is replaced or no longer pulls 4.0.0.
+		-->
+		<PackageReference Include="Serilog.Sinks.PeriodicBatching" Version="4.1.1" />
 		<!--
 			6.19.0 was vulnerable to GHSA-59j7-ghrg-fj52 (DoS). The 6.x line is patched from 6.34.0;
 			8.x also clears it and is the supported line. Safe here because the only API used is
